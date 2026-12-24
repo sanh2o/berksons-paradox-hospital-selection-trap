@@ -1,0 +1,1 @@
+{"schema":"berkson-v1","pairs":[{"id":"rare_5","label":"Two 5% traits (e.g. rare conditions)","pa":0.05,"pb":0.05},{"id":"std_15","label":"Two 15% traits (hospital classic)","pa":0.15,"pb":0.15},{"id":"common_30","label":"Two 30% traits (common conditions)","pa":0.3,"pb":0.3}]}

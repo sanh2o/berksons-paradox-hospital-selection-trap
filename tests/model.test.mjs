@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { berksonHospital } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('3 prevalence pairs listed', () => assert.equal(data.pairs.length, 3));
+test('true A & B independent yields OR = 0.03 (massive fake protective!)', () => assert.ok(Math.abs(berksonHospital(0.15, 0.15).oddsRatio - 0.03) < 1e-9));
+test('P(B|A, admitted) equals true P(B) exactly', () => assert.ok(Math.abs(berksonHospital(0.15, 0.15).pB_given_A - 0.15) < 1e-9));
+test('P(B|not A, admitted) spikes far above true P(B)', () => assert.ok(berksonHospital(0.15, 0.15).pB_given_notA > 0.80));
+test('oddsRatio invariant to pa & pb (= background rate 0.03)', () => assert.ok(Math.abs(berksonHospital(0.05, 0.30).oddsRatio - berksonHospital(0.25, 0.10).oddsRatio) < 1e-9));
+test('fake gap strictly largest when traits are common', () => assert.ok(berksonHospital(0.3, 0.3).pB_given_notA > berksonHospital(0.05, 0.05).pB_given_notA));
+test('all probabilities bounded (0, 1)', () => { const r = berksonHospital(0.2, 0.25); assert.ok(r.pB_given_A > 0 && r.pB_given_notA < 1); });
+test('rare 5% still gives P(B|not A) > 60%', () => assert.ok(berksonHospital(0.05, 0.05).pB_given_notA > 0.60));
+test('common 30% pushes P(B|not A) > 93%', () => assert.ok(berksonHospital(0.30, 0.30).pB_given_notA > 0.93));
+test('P(B|not A) > P(B|A) always', () => assert.ok(berksonHospital(0.1, 0.4).pB_given_notA > berksonHospital(0.1, 0.4).pB_given_A));
+test('pairs sorted ascending', () => { for(let i=0;i<2;i++) assert.ok(data.pairs[i].pa < data.pairs[i+1].pa); });
+test('oddsRatio << 1 (spurious negative link)', () => assert.ok(berksonHospital(0.15, 0.15).oddsRatio < 0.05));

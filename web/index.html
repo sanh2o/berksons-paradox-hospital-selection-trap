@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Berkson’s Collider Selection Trap</title>
+<meta name="description" content="How can two completely unrelated diseases appear NEGATIVELY correlated inside hospital charts?">
+<meta property="og:title" content="Berkson’s Collider Selection Trap">
+<meta property="og:image" content="og-card.png">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">Tier 3 Audit · #398 · Meta-patterns & edge of civilization · PlaceboAtlas · GLOBAL</div>
+  <h1>How can two completely unrelated diseases appear NEGATIVELY correlated inside hospital charts?</h1>
+  <p class="thesis" id="thesis">Computing baseline from open parameters...</p>
+</section>
+<div class="kpis" id="kpis"></div>
+<div class="card panel" style="margin:16px 0">
+  <h3>Apparent disease-B rate (%) inside hospital charts (true rate = 15% everywhere!)</h3>
+  <div id="chart"></div>
+  <p class="small" style="margin:8px 0 0;color:var(--muted)" id="chart-note">Patients without disease A <em>had</em> to have disease B to get admitted — inventing a fake protective effect!</p>
+</div>
+<div class="card panel">
+  <div class="sec-h"><h3 style="margin:0">General population vs. collider-biased hospital sample</h3><a class="small" href="calculator.html">Open interactive lab →</a></div>
+  <div class="tbl"><table id="tbl"></table></div>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { berksonHospital } from './js/model.js';
+renderChrome({ brandMain: "Zero Link \u2192 Negative", brandSub: "Hospital-Admission Bias Math", repo: "https://github.com/sanh2o/berksons-paradox-hospital-selection-trap", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'home', footerHtml: '<span>Open-data &amp; first-principles audit</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rows=data.pairs.map(p=>({...p,...berksonHospital(p.pa,p.pb)}));
+document.getElementById('thesis').innerHTML = `Filter any population by <strong>A OR B</strong> (hospital admission, elite admissions, dating) and two <strong>completely unrelated traits</strong> suddenly look like opposites. At 15% prevalence, charts report <strong>P(B|A) = 15%</strong> vs. <strong>P(B|¬A) = ${(rows[1].pB_given_notA*100).toFixed(1)}%</strong> (fake OR = <strong>${rows[1].oddsRatio.toFixed(2)}</strong>).`;
+document.getElementById('kpis').innerHTML = `<div class="kpi good"><b>1.00</b><span>True population OR</span></div><div class="kpi warn"><b>${rows[1].oddsRatio.toFixed(2)}</b><span>Hospital fake OR</span></div><div class="kpi"><b>15.0%</b><span>P(B | A) in ward</span></div><div class="kpi warn"><b>${(rows[1].pB_given_notA*100).toFixed(1)}%</b><span>P(B | ¬A) in ward</span></div>`;
+const W=680, H=175, sx=scale(0, 110, 225, W-75);
+const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},document.getElementById('chart'));
+[['Population P(B | A)',15,COL.teal],['Population P(B | ¬A)',15,COL.teal],['Hospital P(B | A)',rows[1].pB_given_A*100,COL.ochre],['Hospital P(B | ¬A)',rows[1].pB_given_notA*100,COL.terra]].forEach(([l,v,c],i)=>{const y=18+i*38;text(g,217,y+17,l,{'text-anchor':'end','font-size':10.5});const b=svg('rect',{x:225,y:y+2,width:sx(v)-225,height:22,rx:3,fill:c},g);text(g,sx(v)+6,y+17,`${v.toFixed(1)}%`,{class:'lbl'});hover(b,`<b>${l}</b><br>${v.toFixed(1)}%`);});
+document.getElementById('tbl').innerHTML = `<thead><tr><th>Prevalence Pair</th><th class="num">P(B | A)</th><th class="num">P(B | ¬A)</th><th class="num">Fake OR</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r.label}</td><td class="num">${(r.pB_given_A*100).toFixed(0)}%</td><td class="num">${(r.pB_given_notA*100).toFixed(1)}%</td><td class="num">${r.oddsRatio.toFixed(2)}</td></tr>`).join('')+`</tbody>`;
+</script>
+</body></html>
